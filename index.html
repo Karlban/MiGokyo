@@ -149,6 +149,9 @@ textarea{min-height:96px;resize:vertical}
 .grp{font-size:13px;font-weight:700;color:var(--red);margin:18px 0 2px;letter-spacing:.02em}
 .fam{font-size:19px;font-weight:700;margin:28px 0 0;padding-bottom:6px;border-bottom:2px solid var(--ind)}
 .fam:first-child{margin-top:4px}
+.pdate{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;margin-top:10px;font-size:14px;font-weight:500}
+.addt{background:var(--ind2);border-radius:14px;padding:12px}
+.addt .chip{background:var(--card)}.addt .chip.on{background:var(--ind)}
 .fam span,.grp span{font-weight:400;color:var(--mut)}
 </style>
 <section id="v-tecnicas" hidden>
@@ -377,7 +380,7 @@ $('#lists').innerHTML=ls.length?`<div class="lcards">${ls.map(l=>{const ts=okT(l
 $('#tpls').innerHTML=Object.keys(TPL).map(k=>`<button class="chip" data-a="tpl" data-k="${esc(k)}">+ ${esc(k)}</button>`).join('')}
 
 /* sheets */
-let sheetR=null,draft=null,curL=null,curT=null,pq='';
+let pickD='',sheetR=null,draft=null,curL=null,curT=null,pq='';
 function open(fn){sheetR=fn;$('#ov').hidden=false;fn();setTimeout(()=>{const f=$('#panel [autofocus]');f&&f.focus()},30)}
 function close(){sheetR=null;draft=null;curL=null;curT=null;pq='';$('#ov').hidden=true}
 const head=t=>`<div class="ph"><h3>${t}</h3><button class="x" data-a="close" aria-label="Cerrar">×</button></div>`;
@@ -392,6 +395,15 @@ const ls=Object.values(S.l).sort((a,b)=>(a.created||0)-(b.created||0));
 $('#panel').innerHTML=head(esc(t.n))+`<p class="mut" style="margin-top:-8px">${esc(gl(t.fam))} → ${esc(gl(t.g))}${c[t.s]?` · practicada ${c[t.s]} ${c[t.s]>1?'veces':'vez'}, la última el ${esc(fmt(last[t.s],{day:'numeric',month:'short'}))}`:' · aún sin practicar'}</p>
 ${parts(t.n)?`<div class="words">${parts(t.n)}</div>`:''}
 <div class="vids"><a class="big" href="${BASE+t.s}/" target="_blank" rel="noopener">Explicación e imágenes ↗</a><a class="big yt" href="${YT+encodeURIComponent(t.n)}" target="_blank" rel="noopener">Vídeo del Kodokan ▶</a></div>
+${(()=>{const all=Object.values(S.s).sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id)),td=today(),tdS=all.find(s=>s.date===td),last=all.find(s=>s.date!==td);
+const fd=d=>esc(fmt(d,{weekday:'short',day:'numeric',month:'short'}));
+const chip=(s,l)=>{const on=okT(s.techs).includes(t.s);return `<button class="chip ${on?'on':''}" data-a="togS" data-id="${esc(s.id)}" aria-pressed="${on}">${on?'✓ ':'+ '}${l}</button>`};
+const dS=pickD?all.filter(s=>s.date===pickD):[];
+return `<div class="fld addt"><span class="lbl">Añadir a un entrenamiento</span>
+<div class="chips">${tdS?chip(tdS,'Hoy'):`<button class="chip" data-a="newWithT" data-d="${td}">+ Hoy (nuevo)</button>`}${last?chip(last,'Último · '+fd(last.date)):''}</div>
+<div class="pdate"><label for="tdate">Otra fecha</label><input type="date" id="tdate" value="${esc(pickD)}"></div>
+${pickD?`<div class="chips" style="margin-top:8px">${dS.map(s=>chip(s,[fd(s.date),...(s.types||[]).filter(x=>TYPES.includes(x)).slice(0,2).map(esc)].join(' · '))).join('')}<button class="chip" data-a="newWithT" data-d="${esc(pickD)}">+ ${dS.length?'Otro':'Nuevo'} entrenamiento ese día</button></div>${dS.length?'':'<p class="mut" style="margin:6px 0 0">No hay ningún entrenamiento ese día.</p>'}`:''}
+<p class="mut" style="margin:6px 0 0">Toca un entrenamiento para añadir o quitar esta técnica.</p></div>`})()}
 <div class="fld"><label for="tn">Mis notas</label><textarea id="tn" placeholder="Agarre, entrada, errores que me corrige el sensei…">${esc(S.n[t.s]?.text||'')}</textarea><button class="btn sm" style="margin-top:6px" data-a="saveN">Guardar notas</button></div>
 ${ls.length?`<div class="fld"><span class="lbl">En mis listas</span><div class="chips">${ls.map(l=>`<button class="chip ${okT(l.techs).includes(t.s)?'on':''}" data-a="togL" data-id="${esc(l.id)}">${okT(l.techs).includes(t.s)?'✓ ':'+ '}${esc(l.name)}</button>`).join('')}</div></div>`:''}
 ${hist.length?`<div class="fld"><span class="lbl">Últimos entrenamientos</span><ul class="hist">${hist.map(s=>`<li>${esc(fmt(s.date,{weekday:'short',day:'numeric',month:'short'}))}${s.notes?` — <span class="mut">${esc(String(s.notes).slice(0,90))}</span>`:''}</li>`).join('')}</ul></div>`:''}`}
@@ -463,7 +475,7 @@ else if(a==='fcShow'){fc.show=true;sheetR()}
 else if(a==='fcOk'||a==='fcBad'){if(a==='fcOk')fc.ok++;else fc.bad.push(fc.deck[fc.i]);fc.i++;fc.show=false;sheetR()}
 else if(a==='fcAgain')fcStart(shuf(fc.bad));
 else if(a==='fcNew'){fc.deck=null;sheetR()}
-else if(a==='tech'){draft=null;curL=null;curT=s;pq='';open(sTech)}
+else if(a==='tech'){draft=null;curL=null;curT=s;pq='';pickD='';open(sTech)}
 else if(a==='calM'){calM+=+b.dataset.k;if(calM<0){calM=11;calY--}if(calM>11){calM=0;calY++}rDiary()}
 else if(a==='calT'){const d=new Date();calY=d.getFullYear();calM=d.getMonth();rDiary()}
 else if(a==='day'){selDay=selDay===b.dataset.d?null:b.dataset.d;rDiary();if(selDay&&innerWidth<=760)$('#filt').scrollIntoView({block:'start',behavior:'smooth'})}
@@ -481,6 +493,8 @@ else if(a==='tpl'){const k=b.dataset.k;const l={id:uid(),name:k,techs:TPL[k].map
 else if(a==='openL'){curL=id;open(sList)}
 else if(a==='chk'){const l={...S.l[curL],done:{...(S.l[curL].done||{})}};if(b.checked)l.done[s]=true;else delete l.done[s];put('l',l)}
 else if(a==='rmLT'){const l={...S.l[curL]};l.techs=okT(l.techs).filter(x=>x!==s);l.done={...(l.done||{})};delete l.done[s];put('l',l)}
+else if(a==='togS'){const s={...S.s[id]};const ts=okT(s.techs);s.techs=ts.includes(curT)?ts.filter(x=>x!==curT):[...ts,curT];put('s',s)}
+else if(a==='newWithT'){const tt=curT;curT=null;draft={id:uid(),date:/^\d{4}-\d\d-\d\d$/.test(b.dataset.d||'')?b.dataset.d:today(),dur:'90',types:[],techs:[tt],notes:'',sat:0};open(sSes)}
 else if(a==='togL'){const l={...S.l[id]};const ts=okT(l.techs);l.techs=ts.includes(curT)?ts.filter(x=>x!==curT):[...ts,curT];put('l',l)}
 else if(a==='saveN'){const v=$('#tn').value;if(v.trim())put('n',{id:curT,text:v});else if(S.n[curT])drop('n',curT);b.textContent='Guardado ✓'}
 });
@@ -492,6 +506,7 @@ if(e.target.id==='sq')rDiary();
 });
 document.addEventListener('change',e=>{
 if(e.target.id==='tg')rTech();
+if(e.target.id==='tdate'){pickD=/^\d{4}-\d\d-\d\d$/.test(e.target.value)?e.target.value:'';sheetR()}
 if(e.target.id==='gg')rGlos();
 if(e.target.id==='fcc'){fc.cat=e.target.value;sheetR()}
 if(e.target.id==='ln'&&curL){const v=e.target.value.trim();if(v)put('l',{...S.l[curL],name:v})}
@@ -505,7 +520,7 @@ $('#gg').innerHTML='<option value="">Todas las categorías</option>'+G.map(([c])
 $('#tg').innerHTML='<option value="">Todos los grupos</option>'+CAT.map(([f,g])=>`<option value="${esc(g)}">${esc(gl(g))}</option>`).join('');
 
 /* storage + GitHub Gist sync */
-const APP_VERSION='1.2.0',LK='migokyo-data',SK='migokyo-sync',FILE='migokyo.json',API='https://api.github.com';
+const APP_VERSION='1.2.1',LK='migokyo-data',SK='migokyo-sync',FILE='migokyo.json',API='https://api.github.com';
 let sync=null,syncState='off',syncErr='',lastSync=null,pushT=null,busy=false,again=false,setMsg='';
 try{sync=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){}
 const payload=()=>JSON.stringify({app:'migokyo',v:1,updated:Date.now(),s:D.s,l:D.l,n:D.n,c:D.c});
