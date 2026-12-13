@@ -44,12 +44,20 @@ a{color:inherit}
 @media(min-width:601px){.upd{bottom:20px}}
 .top h1{margin:0;font-size:clamp(28px,5vw,40px);line-height:1.05;font-weight:700}
 .top p{margin:4px 0 14px;color:#c9d4f2;font-size:14px}
-.belt{height:12px;background:linear-gradient(90deg,var(--yel) 0 64%,#d9a90e 64% 66%,var(--yel) 66%)}
+.belt{position:relative;height:22px;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.belt .band{position:absolute;inset:0;background:var(--bb)}
+.belt .band::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to bottom,transparent 0 4px,rgba(0,0,0,.13) 4px 5px)}
+.knot{position:absolute;top:-4px;right:max(6vw,28px);width:56px;height:62px;background:none;border:0;padding:0;z-index:5;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+.knot svg{width:100%;height:100%;display:block}
+.belt:hover .knot{transform:translateY(1px)}
+.brow{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:8px 4px;min-height:52px;text-align:left}
+.brow .sw{height:18px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+.brow.on{font-weight:700}.brow.on::after{content:"✓";color:var(--red);font-weight:700}
 nav.tabs{display:flex;gap:4px}
 nav.tabs button{background:none;border:0;color:#c9d4f2;padding:10px 16px;border-radius:10px 10px 0 0;font-weight:500;min-height:44px}
 nav.tabs button[aria-current=true]{background:var(--bg);color:var(--ink)}
 @media(max-width:600px){nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--ind);padding:6px 6px calc(6px + env(safe-area-inset-bottom));justify-content:space-around}nav.tabs button{flex:1;border-radius:10px}.top .in{padding-bottom:16px}}
-main{max-width:900px;margin:auto;padding:20px max(4vw,16px)}
+main{max-width:900px;margin:auto;padding:52px max(4vw,16px) 20px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
 .bar h2{margin:0 auto 0 0;font-size:24px;line-height:1.1}
 input[type=search],input[type=text],input[type=date],input[type=number],select,textarea{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;font-size:16px;width:100%}
@@ -75,7 +83,7 @@ textarea{min-height:96px;resize:vertical}
 <button data-a="tab" data-v="glosario">Glosario</button>
 </nav>
 </div>
-<div class="belt"></div>
+<div class="belt" data-a="belt" id="belt" title="Cambiar cinturón"><div class="band" id="band"></div><button class="knot" data-a="belt" id="knot" aria-label="Cambiar cinturón"></button></div>
 </header>
 
 <style>
@@ -272,7 +280,7 @@ const okSat=v=>Number.isInteger(+v)&&+v>=1&&+v<=5?+v:0;
 const satTag=v=>okSat(v)?`<span class="satl"><i class="dot" style="background:${SATC[v-1]}"></i>${SAT[v-1]}</span>`:'';
 const TYPES=['Técnica','Uchi-komi','Nage-komi','Randori','Ne-waza','Kata','Físico'];
 
-const S={s:{},l:{},n:{}},D={s:{},l:{},n:{}};let mode='local';
+const S={s:{},l:{},n:{},c:{}},D={s:{},l:{},n:{},c:{}};let mode='local';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const pd=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
@@ -291,7 +299,18 @@ const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 let view='diario';
 const VIEWS=['diario','tecnicas','listas','glosario'];
 function go(v){view=VIEWS.includes(v)?v:'diario';for(const x of VIEWS)$('#v-'+x).hidden=x!==view;document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view));render()}
-function render(){if(view==='diario')rDiary();if(view==='tecnicas')rTech();if(view==='listas')rLists();if(view==='glosario')rGlos();if(sheetR)sheetR()}
+const BELTS=[['blanco','Blanco','',['#f6f6f2']],['blanco-amarillo','Blanco-amarillo','',['#f6f6f2','#f2c230']],['amarillo','Amarillo','',['#f2c230']],['amarillo-naranja','Amarillo-naranja','',['#f2c230','#f08a24']],['naranja','Naranja','',['#f08a24']],['naranja-verde','Naranja-verde','',['#f08a24','#2e9e4f']],['verde','Verde','',['#2e9e4f']],['azul','Azul','',['#2f6fe0']],['marron','Marrón','',['#6b4226']],['negro','Negro','1.º a 5.º dan',['#161616']],['rojo-blanco','Rojo y blanco','6.º a 8.º dan',['#c8102e','#f6f6f2'],1],['rojo','Rojo','9.º y 10.º dan',['#c8102e']]];
+const beltOf=()=>BELTS.find(b=>b[0]===(S.c.belt&&S.c.belt.g))||BELTS[0];
+const bandBg=b=>{const c=b[3];return b[4]?`repeating-linear-gradient(90deg,${c[0]} 0 48px,${c[1]} 48px 96px)`:c.length>1?`linear-gradient(to bottom,${c[0]} 50%,${c[1]} 50%)`:c[0]};
+function rBelt(){const b=beltOf(),c=b[3],two=c.length>1;
+$('#band').style.setProperty('--bb',bandBg(b));
+const fill=two&&!b[4]?'url(#kg)':c[0],fill2=b[4]?c[1]:fill;
+$('#knot').innerHTML=`<svg viewBox="0 0 56 62" aria-hidden="true"><defs><linearGradient id="kg" x1="0" x2="1" y1="0" y2="0"><stop offset=".5" stop-color="${c[0]}"/><stop offset=".5" stop-color="${c[1]||c[0]}"/></linearGradient></defs>
+<path d="M22 22 L31 22 L19 60 L9 57 Z" fill="${fill}"/><path d="M26 22 L35 22 L48 57 L38 60 Z" fill="${fill2}"/>
+<rect x="15" y="1" width="26" height="28" rx="5" fill="${fill}"/><path d="M15 15 H41" stroke="rgba(0,0,0,.2)" stroke-width="2"/><rect x="15" y="1" width="26" height="28" rx="5" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/></svg>`;
+const lbl='Cinturón '+b[1].toLowerCase()+'. Pulsa para cambiarlo';$('#knot').setAttribute('aria-label',lbl);$('#belt').title=lbl}
+function sBelt(){const cur=beltOf()[0];$('#panel').innerHTML=head('Tu cinturón')+`<p class="mut" style="margin-top:-8px">Grados habituales en España. Se guarda con tus datos.</p>`+BELTS.map(b=>`<button class="brow ${b[0]===cur?'on':''}" data-a="setBelt" data-k="${b[0]}"><span class="sw" style="background:${bandBg(b)}"></span><span>${b[1]}${b[2]?` <span class="mut">· ${b[2]}</span>`:''}</span></button>`).join('')}
+function render(){rBelt();if(view==='diario')rDiary();if(view==='tecnicas')rTech();if(view==='listas')rLists();if(view==='glosario')rGlos();if(sheetR)sheetR()}
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 function rGlos(){const q=norm($('#gq').value.trim()),g=$('#gg').value;let h='';
 for(const [cat,items] of G){if(g&&g!==cat)continue;const it=items.filter(([t,d])=>!q||norm(t+' '+d).includes(q));if(!it.length)continue;
@@ -418,6 +437,8 @@ if(!b){if(e.target===$('#ov'))close();return}
 const a=b.dataset.a,s=b.dataset.s,id=b.dataset.id;
 if(a==='tab'){location.hash=b.dataset.v;go(b.dataset.v)}
 else if(a==='close')close();
+else if(a==='belt')open(sBelt);
+else if(a==='setBelt'){put('c',{id:'belt',g:b.dataset.k});close()}
 else if(a==='settings'){setMsg='';open(sSet)}
 else if(a==='reload')reloadApp();
 else if(a==='connect')connect();
@@ -476,16 +497,16 @@ $('#gg').innerHTML='<option value="">Todas las categorías</option>'+G.map(([c])
 $('#tg').innerHTML='<option value="">Todos los grupos</option>'+CAT.map(([f,g])=>`<option value="${esc(g)}">${esc(g)}</option>`).join('');
 
 /* storage + GitHub Gist sync */
-const APP_VERSION='1.0.0',LK='migokyo-data',SK='migokyo-sync',FILE='migokyo.json',API='https://api.github.com';
+const APP_VERSION='1.1.0',LK='migokyo-data',SK='migokyo-sync',FILE='migokyo.json',API='https://api.github.com';
 let sync=null,syncState='off',syncErr='',lastSync=null,pushT=null,busy=false,again=false,setMsg='';
 try{sync=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){}
-const payload=()=>JSON.stringify({app:'migokyo',v:1,updated:Date.now(),s:D.s,l:D.l,n:D.n});
+const payload=()=>JSON.stringify({app:'migokyo',v:1,updated:Date.now(),s:D.s,l:D.l,n:D.n,c:D.c});
 function saveLocal(){try{localStorage.setItem(LK,payload())}catch(e){setStatus('No se pudo guardar en este dispositivo: el almacenamiento está lleno o bloqueado.')}}
-function rebuild(){for(const k of ['s','l','n']){S[k]={};for(const [id,v] of Object.entries(D[k]))if(v&&!v.del)S[k][id]=v}}
+function rebuild(){for(const k of ['s','l','n','c']){S[k]={};for(const [id,v] of Object.entries(D[k]))if(v&&!v.del)S[k][id]=v}}
 function merge(o){let n=0;if(!o||typeof o!=='object')return 0;
-for(const k of ['s','l','n']){const src=o[k];if(!src||typeof src!=='object')continue;
+for(const k of ['s','l','n','c']){const src=o[k];if(!src||typeof src!=='object')continue;
 for(const [id,v0] of Object.entries(src)){if(!v0||typeof v0!=='object')continue;const v={...v0,id:String(id),t:+v0.t||1};const cur=D[k][id];if(!cur||v.t>(cur.t||0)){D[k][id]=v;n++}}}return n}
-function behind(o){for(const k of ['s','l','n']){const src=(o&&o[k])||{};for(const [id,v] of Object.entries(D[k]))if(!src[id]||(+src[id].t||0)<(v.t||0))return true}return false}
+function behind(o){for(const k of ['s','l','n','c']){const src=(o&&o[k])||{};for(const [id,v] of Object.entries(D[k]))if(!src[id]||(+src[id].t||0)<(v.t||0))return true}return false}
 async function gh(path,opt={}){const r=await fetch(API+path,{...opt,headers:{Authorization:'Bearer '+sync.token,Accept:'application/vnd.github+json',...(opt.body?{'Content-Type':'application/json'}:{})}});
 if(!r.ok){const e=new Error(r.status===401?'El token no es válido o ha caducado.':r.status===404?'No se encuentra el Gist de datos.':r.status===403?'GitHub ha rechazado la petición (permisos o límite de uso).':'Error de GitHub ('+r.status+').');e.code=r.status;throw e}
 return r.status===204?null:r.json()}
