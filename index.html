@@ -147,11 +147,14 @@ textarea{min-height:96px;resize:vertical}
 .cnt{font-size:13px;color:var(--mut);white-space:nowrap}
 .ext{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:10px;background:var(--ind2);text-decoration:none;font-weight:700}
 .grp{font-size:13px;font-weight:700;color:var(--red);margin:18px 0 2px;letter-spacing:.02em}
+.fam{font-size:19px;font-weight:700;margin:28px 0 0;padding-bottom:6px;border-bottom:2px solid var(--ind)}
+.fam:first-child{margin-top:4px}
+.fam span,.grp span{font-weight:400;color:var(--mut)}
 </style>
 <section id="v-tecnicas" hidden>
 <div class="bar"><h2>Técnicas</h2></div>
 <div class="bar" style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px">
-<input type="search" id="tq" placeholder="Buscar técnica…" aria-label="Buscar técnica">
+<input type="search" id="tq" placeholder="Buscar técnica o grupo: seoi, cadera…" aria-label="Buscar técnica o grupo">
 <select id="tg" aria-label="Grupo"></select>
 </div>
 <div id="techList"></div>
@@ -251,6 +254,11 @@ const CAT=[
 ['Katame-waza','Shime-waza',['Nami-juji-jime','Gyaku-juji-jime','Kata-juji-jime','Hadaka-jime','Okuri-eri-jime','Kataha-jime','Katate-jime','Ryote-jime','Sode-guruma-jime','Tsukomi-jime','Sankaku-jime','Do-jime']],
 ['Katame-waza','Kansetsu-waza',['Ude-garami','Ude-hishigi-juji-gatame','Ude-hishigi-ude-gatame','Ude-hishigi-hiza-gatame','Ude-hishigi-waki-gatame','Ude-hishigi-hara-gatame','Ude-hishigi-ashi-gatame','Ude-hishigi-te-gatame','Ude-hishigi-sankaku-gatame','Ashi-garami']]
 ];
+const GES={'Nage-waza':'Técnicas de proyección','Katame-waza':'Técnicas de control','Fundamentos':'','Te-waza':'Proyecciones de brazo y mano','Koshi-waza':'Proyecciones de cadera','Ashi-waza':'Proyecciones de pierna y pie','Ma-sutemi-waza':'Sacrificio hacia atrás','Yoko-sutemi-waza':'Sacrificio lateral','Posiciones de inicio':'','Osaekomi-waza':'Inmovilizaciones','Shime-waza':'Estrangulaciones','Kansetsu-waza':'Luxaciones'};
+const GJP={'Fundamentos':'Kihon'};
+const gl=g=>GJP[g]?GJP[g]+' · '+g:GES[g]?g+' · '+GES[g]:g;
+const glH=g=>GJP[g]?`${esc(GJP[g])} <span>· ${esc(g)}</span>`:GES[g]?`${esc(g)} <span>· ${esc(GES[g])}</span>`:esc(g);
+const tq=t=>(t.n+' '+t.g+' '+(GES[t.g]||'')+' '+(GJP[t.g]||'')+' '+t.fam+' '+GES[t.fam]).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\s-]/g,'');
 const TECH=[],T={};
 for(const [fam,g,arr] of CAT)for(const x of arr){const [n,sl]=x.split('|');const s=sl||n.toLowerCase().replace(/ /g,'-');const t={s,n,g,fam};TECH.push(t);T[s]=t}
 const sl=n=>TECH.find(t=>t.n===n).s;
@@ -356,10 +364,10 @@ $('#cal').innerHTML=`<div class="ch"><button data-a="calM" data-k="-1" aria-labe
 <div class="chips" style="margin-top:8px;gap:4px 10px">${SAT.map((x,i)=>`<span class="satl" style="font-weight:400;font-size:12px;color:var(--mut)"><i class="dot" style="background:${SATC[i]}"></i>${x}</span>`).join('')}</div>`}
 
 function rTech(){
-const q=$('#tq').value.trim().toLowerCase().replace(/[\s-]/g,''),g=$('#tg').value;const {c}=practice();
-const list=TECH.filter(t=>(!g||t.g===g)&&(!q||t.n.toLowerCase().replace(/[\s-]/g,'').includes(q)));
-let h='',cur='';
-for(const t of list){if(t.g!==cur){cur=t.g;h+=`<div class="grp">${esc(t.fam)} · ${esc(t.g)}</div>`}
+const q=$('#tq').value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\s-]/g,''),g=$('#tg').value;const {c}=practice();
+const list=TECH.filter(t=>(!g||t.g===g)&&(!q||tq(t).includes(q)));
+let h='',cur='',cf='';
+for(const t of list){if(t.fam!==cf){cf=t.fam;h+=`<div class="fam">${glH(t.fam)}</div>`}if(t.g!==cur){cur=t.g;h+=`<div class="grp">${glH(t.g)}</div>`}
 h+=`<div class="trow"><button class="nm" data-a="tech" data-s="${t.s}"><b>${esc(t.n)}</b>${S.n[t.s]?.text?'<span>Con notas</span>':''}</button><span class="cnt">${c[t.s]?c[t.s]+'×':''}</span><a class="ext" href="${BASE+t.s}/" target="_blank" rel="noopener" aria-label="Abrir ${esc(t.n)} en judo-encyclopedia">↗</a></div>`}
 $('#techList').innerHTML=h||'<div class="empty">Ninguna técnica coincide.</div>'}
 
@@ -381,7 +389,7 @@ return `<input type="search" id="pq" placeholder="Añadir técnica: escribe p. e
 function sTech(){const t=T[curT],{c,last}=practice();
 const hist=Object.values(S.s).filter(s=>okT(s.techs).includes(t.s)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
 const ls=Object.values(S.l).sort((a,b)=>(a.created||0)-(b.created||0));
-$('#panel').innerHTML=head(esc(t.n))+`<p class="mut" style="margin-top:-8px">${esc(t.fam)} · ${esc(t.g)}${c[t.s]?` · practicada ${c[t.s]} ${c[t.s]>1?'veces':'vez'}, la última el ${esc(fmt(last[t.s],{day:'numeric',month:'short'}))}`:' · aún sin practicar'}</p>
+$('#panel').innerHTML=head(esc(t.n))+`<p class="mut" style="margin-top:-8px">${esc(gl(t.fam))} → ${esc(gl(t.g))}${c[t.s]?` · practicada ${c[t.s]} ${c[t.s]>1?'veces':'vez'}, la última el ${esc(fmt(last[t.s],{day:'numeric',month:'short'}))}`:' · aún sin practicar'}</p>
 ${parts(t.n)?`<div class="words">${parts(t.n)}</div>`:''}
 <div class="vids"><a class="big" href="${BASE+t.s}/" target="_blank" rel="noopener">Explicación e imágenes ↗</a><a class="big yt" href="${YT+encodeURIComponent(t.n)}" target="_blank" rel="noopener">Vídeo del Kodokan ▶</a></div>
 <div class="fld"><label for="tn">Mis notas</label><textarea id="tn" placeholder="Agarre, entrada, errores que me corrige el sensei…">${esc(S.n[t.s]?.text||'')}</textarea><button class="btn sm" style="margin-top:6px" data-a="saveN">Guardar notas</button></div>
@@ -494,10 +502,10 @@ if(sheetR===sFc&&fc.deck&&fc.i<fc.deck.length&&!/INPUT|TEXTAREA|SELECT/.test(e.t
 window.addEventListener('hashchange',()=>go(location.hash.slice(1)));
 
 $('#gg').innerHTML='<option value="">Todas las categorías</option>'+G.map(([c])=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
-$('#tg').innerHTML='<option value="">Todos los grupos</option>'+CAT.map(([f,g])=>`<option value="${esc(g)}">${esc(g)}</option>`).join('');
+$('#tg').innerHTML='<option value="">Todos los grupos</option>'+CAT.map(([f,g])=>`<option value="${esc(g)}">${esc(gl(g))}</option>`).join('');
 
 /* storage + GitHub Gist sync */
-const APP_VERSION='1.1.0',LK='migokyo-data',SK='migokyo-sync',FILE='migokyo.json',API='https://api.github.com';
+const APP_VERSION='1.2.0',LK='migokyo-data',SK='migokyo-sync',FILE='migokyo.json',API='https://api.github.com';
 let sync=null,syncState='off',syncErr='',lastSync=null,pushT=null,busy=false,again=false,setMsg='';
 try{sync=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){}
 const payload=()=>JSON.stringify({app:'migokyo',v:1,updated:Date.now(),s:D.s,l:D.l,n:D.n,c:D.c});
